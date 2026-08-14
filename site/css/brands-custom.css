@@ -11,12 +11,20 @@
 
 /* Forgejo
 –––––––––––––––––––––––––––––––––––––––––––––––––– */
-/* Forgejo logo © Caesar Schinas, CC BY-SA 4.0.
-   Recolored to #fff for button use. https://forgejo.org */
-/* Red over orange: #d40000 on #ffffff measures 5.53:1 (WCAG AA), and keeps the
-   white icon every other LittleLink button uses. Orange only clears AA with
-   black text, which would need a one-off black icon variant. */
+/* Forgejo logo © Caesar Schinas, CC BY-SA 4.0. https://forgejo.org
+   The mark ships two-color (#f60 outer branch + top circle, #d40000 inner
+   branch + lower circles). Recolored to a flat #d40000 for button use, which
+   makes our copy a derivative — hence this notice and the README credit. */
+
+/* Black button, white text, red logo — the brand red carries the mark, not the
+   field. Text is 21:1. The icon is 3.80:1 on black: below the 4.5:1 text
+   threshold, but it is decorative (aria-hidden, and the label says "Forgejo"),
+   so the 3:1 non-text minimum is the one that applies.
+
+   This deliberately shares .button-github's black/white/white shell, so the two
+   code-forge buttons read as a pair and the red logo is what separates them. */
 .button-forgejo {
 	--button-text:#ffffff;
-	--button-background:#d40000;
+	--button-background:#000000;
+	--button-border:1px solid #ffffff;
 }

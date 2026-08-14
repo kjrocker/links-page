@@ -254,44 +254,71 @@ two brand colors in an embedded `<style>` block:
 | `.orange` | `#f60` (`#ff6600`) |
 | `.red` | `#d40000` |
 
-**Button colors — decided: red background, white text.**
+**Button colors — decided: black background, white text, red logo.**
 
-Measured WCAG contrast for the two candidate pairings:
+> **Revised.** This section first specified a red `#d40000` field with white
+> text. Shipped, it read as eye-searing — 300px of saturated red is a very
+> different thing from the same red in a swatch. The reasoning below is the
+> replacement; §11 records the supersession.
+
+Measured WCAG contrast for the candidate pairings:
 
 | Background | Text | Ratio | AA (4.5) | AAA (7) |
 |---|---|---|---|---|
-| **`#d40000`** | **`#ffffff`** | **5.53:1** | **pass** | fail |
+| `#d40000` | `#ffffff` | 5.53:1 | pass | fail |
 | `#d40000` | `#000000` | 3.80:1 | fail | fail |
 | `#f60` | `#000000` | 7.15:1 | pass | pass |
 | `#f60` | `#ffffff` | 2.94:1 | fail | fail |
+| **`#000000`** | **`#ffffff`** | **21:1** | **pass** | **pass** |
 
-Orange scores higher, but only with **black** text — and every LittleLink icon
-is flat white (verified: `github.svg` and `discord.svg` are both `fill="#fff"`).
-Black text would force a black icon variant and break that convention for one
-button. Red at 5.53:1 clears AA and keeps white text with a white icon.
+**The original rationale was wrong on its facts.** It rejected black text
+because "every LittleLink icon is flat white," generalizing from a two-file
+check (`github.svg`, `discord.svg`). `brands.css` in fact ships white-field,
+black-text buttons for Amazon, Slack, Notion, Dribbble, Bluesky Alt and
+Discogs — all with a `1px solid #212121` or `#000000` border — and `amazon.svg`
+is a full-color icon carrying `#000` and `#f90` fills. A non-white icon is an
+established upstream pattern, not a one-off. That removed the constraint the
+whole decision rested on.
+
+Six candidates were built as parallel classes and compared in the live stack:
+red field (the original), white/black-text with a red logo, white/black-text
+with the two-color logo, an orange field with a black logo, white with a red
+border, and black with a red logo. **Black won.**
+
+It puts the brand red entirely in the mark, where a color that loud reads as an
+accent rather than a wall. It deliberately reuses `.button-github`'s exact
+black/white/white shell, so the two code-forge buttons read as a matched pair
+and the red logo is the only thing distinguishing them. And the text pairing is
+21:1, the strongest on the page.
+
+The icon is `#d40000` on black, **3.80:1** — under the 4.5:1 text threshold, but
+the icon is `aria-hidden` beside a "Forgejo" text label, so the applicable bar is
+the 3:1 non-text minimum, which it clears.
 
 ```css
 /* site/css/brands-custom.css */
 .button-forgejo {
   --button-text: #ffffff;
-  --button-background: #d40000;
+  --button-background: #000000;
+  --button-border: 1px solid #ffffff;
 }
 ```
 
 **Icon prep — the file cannot be used as-is.** It renders its strokes in brand
-orange and red, which would be nearly invisible on a red button.
+orange and red; `#f60` in particular is only 2.94:1 against a light field and
+washes out at 20px.
 
 - [x] Moved from the repo root (`logo.svg`, the name it was copied off the
       server with) to **`site/images/icons-custom/forgejo.svg`** — a separate
       directory, so the sync script can keep `icons/` a pure mirror.
-- [ ] **Recolor every stroke to `#fff`**, matching upstream convention. Prefer
-      flattening the `<style>` block into `stroke="#fff"` presentation
-      attributes — embedded `<style>` inside an `<img>`-referenced SVG works,
-      but attributes are what upstream icons use and they survive inlining.
-- [ ] Drop `width="32" height="32"`; keep `viewBox` only, so `.icon`
+- [x] **Recolor every stroke to a flat `#d40000`.** Flattened the `<style>`
+      block into `stroke` presentation attributes — embedded `<style>` inside an
+      `<img>`-referenced SVG works, but attributes are what upstream icons use
+      and they survive inlining.
+- [x] Drop `width="32" height="32"`; keep `viewBox` only, so `.icon`
       (`1.25rem` square) controls the size.
-- [ ] Keep a full-color copy if the mark is ever wanted elsewhere (optional —
-      it's one `git show` away regardless).
+- [x] The untouched two-color original is one `git show 4dc35ac^:` away, so no
+      full-color copy is kept in the tree.
 
 **Optical size — check, don't assume.** The mark's ink spans roughly x 38.5–173.5
 by y 0.5–211.5 inside the 212×212 viewBox: centered on both axes, but distinctly
@@ -313,13 +340,15 @@ Caesar Schinas**.
 In practice this is low-stakes: using a project's logo on a button that links to
 that project is ordinary nominative use, and it's exactly what LittleLink already
 does for ~120 brands without per-logo attribution. Two things nudge toward doing
-it properly anyway — recoloring the strokes to white makes ours a *derivative*,
-which is what BY-SA's share-alike clause is about, and compliance costs one line.
-So:
+it properly anyway — flattening the two-color mark to a single `#d40000` makes
+ours a *derivative*, which is what BY-SA's share-alike clause is about, and
+compliance costs one line. So:
 
 ```css
-/* Forgejo logo © Caesar Schinas, CC BY-SA 4.0.
-   Recolored to #fff for button use. https://forgejo.org */
+/* Forgejo logo © Caesar Schinas, CC BY-SA 4.0. https://forgejo.org
+   The mark ships two-color (#f60 outer branch + top circle, #d40000 inner
+   branch + lower circles). Recolored to a flat #d40000 for button use, which
+   makes our copy a derivative — hence this notice and the README credit. */
 ```
 
 A comment in `brands-custom.css` plus a line in the README is enough — the
@@ -468,34 +497,34 @@ littlelink-extended (§5.0) already removes 76 of them.
 
 ## 8. Deployment
 
-**Today:** `rsync` of `site/` to `personal:/var/www/link`, run by hand. Caddy
+**Today:** `rsync` of `site/` to `personal:/var/www/links`, run by hand. Caddy
 serves that directory as static files. No script, nothing written down.
 
 **Deliverable:** `scripts/deploy.sh` — the same thing, made repeatable.
 
 ```sh
-DEST="personal:/var/www/link/"
-rsync -avz --delete --dry-run site/ "$DEST"   # default: show what would change
-rsync -avz --delete          site/ "$DEST"    # only with --go / -y
+DEST="personal:/var/www/links/"
+rsync -avz --delete          site/ "$DEST"    # default: deploy
+rsync -avz --delete --dry-run site/ "$DEST"   # with -n: show what would change
 ```
 
 Three details that matter:
 
 - **Trailing slash on `site/`** — `site/` copies the *contents*; `site` would
-  create `/var/www/link/site/`. Easy to get wrong, breaks the whole deploy.
+  create `/var/www/links/site/`. Easy to get wrong, breaks the whole deploy.
 - **`--delete` is required but sharp.** Without it, retired files linger — the
   live box currently holds an older build, and after this rebuild it would keep
   serving a stale `privacy.html` and a `codeberg.svg` that nothing references.
-  With it, anything in `/var/www/link` that isn't in `site/` is destroyed.
+  With it, anything in `/var/www/links` that isn't in `site/` is destroyed.
   **Confirm nothing else lives in that directory before the first `--delete`
   run** — it's a shared-looking path, and Caddy config or certs sitting there
   would be wiped.
-- **Dry-run by default.** The script should print the diff and require an
-  explicit flag to actually write. One habit-forming safeguard for a command
-  that is otherwise irreversible.
+- **`-n` for a dry run.** Deploying is the common case and should be one
+  command; the preview stays available behind a flag for when the diff matters.
 
 Worth adding: a `sync-littlelink.sh --check` call at the top of `deploy.sh`, so
-a tree with hand-edited vendored CSS can't be pushed live.
+hand-edited vendored CSS gets flagged (a warning, not a block) before it goes
+live.
 
 ## 9. Repo layout when done
 
@@ -541,12 +570,13 @@ left as `logo.svg`.
 - [ ] `sync-littlelink.sh --check` exits 0 on a clean tree.
 - [ ] All vendored CSS is byte-identical to the submodules; every local style
       lives in `brands-custom.css` or `site.css`.
-- [ ] Forgejo button is `#d40000` / white text (5.53:1, AA) with a white icon
-      that reads clearly at 20px next to the GitHub button.
+- [ ] Forgejo button is `#000000` / white text (21:1, AAA) with a `#d40000` icon
+      that reads clearly at 20px next to the GitHub button — the two share a
+      shell on purpose, so confirm the red logo separates them at a glance.
 - [ ] Footer contains the LittleLink credit and nothing else; no `privacy.html`
       anywhere in the tree or on the server.
-- [ ] `deploy.sh` dry-runs by default; a real run leaves `/var/www/link`
-      containing exactly the contents of `site/`.
+- [ ] `deploy.sh` leaves `/var/www/links` containing exactly the contents of
+      `site/`; `-n` previews the same run without writing.
 - [ ] No console errors; no external network requests at runtime (fonts,
       icons, and QR are all local).
 - [ ] Lighthouse accessibility 100; page weight not worse than the current live
@@ -558,13 +588,13 @@ Everything previously open is now settled:
 
 | Question | Decision |
 |---|---|
-| Deploy | `rsync site/ personal:/var/www/link/`, scripted (§8) |
+| Deploy | `rsync site/ personal:/var/www/links/`, scripted (§8) |
 | Brand name | **Green Cove Digital** (`starburst-digital` is a stale dir name) |
 | Privacy page | **Drop it** — static files, no data collected (§5.3) |
 | Footer | LittleLink credit only, nothing else (§5.3) |
 | Theme | Keep `theme-auto` (§5.3) |
 | Codeberg | **Retired** — Forgejo replaces it (§5) |
-| Forgejo colors | `#d40000` bg / white text, 5.53:1 (§5.1) |
+| Forgejo colors | `#000000` bg / white text (21:1) + `#d40000` logo (§5.1). **Supersedes** the original `#d40000` bg / white text, which shipped too loud and rested on a mis-verified claim about icon conventions |
 | Forgejo licence | CC BY-SA 4.0, Caesar Schinas; CSS comment + README (§5.1) |
 | littlelink-extended | **Drop the submodule** — nothing uses it now (§5.0) |
 

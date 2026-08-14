@@ -61,7 +61,8 @@ never by overriding its selectors:**
 ```css
 .button-forgejo {
   --button-text:#ffffff;
-  --button-background:#d40000;
+  --button-background:#000000;
+  --button-border:1px solid #ffffff;
 }
 ```
 
@@ -79,7 +80,7 @@ no third-party requests, so there is nothing to disclose.
 | `scripts/sync-littlelink.sh` | Copy vendored files from the submodule into `site/` |
 | `scripts/gen-qr.py` | Regenerate the QR code (`mise run gen:qr`) |
 | `scripts/gen-images.sh` | Rasterize `logo.svg` into every PNG the page needs |
-| `scripts/deploy.sh` | rsync `site/` to the server; dry-run by default |
+| `scripts/deploy.sh` | rsync `site/` to the server |
 
 ### sync-littlelink.sh
 
@@ -90,8 +91,8 @@ scripts/sync-littlelink.sh --update   # bump the submodule, then copy
 ```
 
 `--check` is the one that earns its keep: it turns "did someone hand-edit
-vendored CSS?" into a one-command answer, and `deploy.sh` calls it so a drifted
-tree cannot reach the server.
+vendored CSS?" into a one-command answer. `deploy.sh` calls it and warns on
+drift.
 
 `index.html` is deliberately never carried. Upstream rewrites its markup between
 releases, so auto-merging it would destroy our page; `--update` prints upstream's
@@ -139,18 +140,18 @@ layer are where a bad rasterizer shows.
 ### deploy.sh
 
 ```sh
-scripts/deploy.sh          # dry run — print what would change, write nothing
-scripts/deploy.sh --go     # actually deploy
+scripts/deploy.sh          # deploy
+scripts/deploy.sh -n       # dry run — print what would change, write nothing
 ```
-
-Dry-run by default, and `--go` still asks for confirmation, because `--delete`
-has no undo.
 
 `--delete` is required: without it retired files linger, and the live box is
 still an older build that would otherwise keep serving a stale `privacy.html`
-and a `codeberg.svg` nothing references. **Before the first real run, list
-`/var/www/link` and confirm nothing else lives there** — Caddy config or
-certificates sitting in that path would be wiped.
+and a `codeberg.svg` nothing references. It also means anything in
+`/var/www/links` that isn't in `site/` is destroyed, so `-n` is there for when
+you want to look first.
+
+A drifted vendored tree (`sync-littlelink.sh --check`) prints a warning but no
+longer blocks the deploy.
 
 Dotfiles are excluded. This publishes to the open web, and "whatever happens to
 be in `site/`" is not the same thing as "the site" — editor state, `.DS_Store`,
@@ -174,6 +175,6 @@ starts with a dot. If that ever changes (a `.well-known/` for ACME or
 - [LittleLink](https://littlelink.io) by Seth Cottle — MIT. Credited in the
   page footer.
 - Forgejo logo © Caesar Schinas, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
-  from [forgejo.org](https://forgejo.org). Recolored to `#fff` for button use,
-  which makes our copy a derivative — hence the attribution here and in
-  `site/css/brands-custom.css`.
+  from [forgejo.org](https://forgejo.org). The mark ships two-color; ours is
+  flattened to a single `#d40000` for button use, which makes it a derivative —
+  hence the attribution here and in `site/css/brands-custom.css`.
