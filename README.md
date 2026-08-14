@@ -8,8 +8,6 @@ of static files: no framework, no bundler, no build step. Everything in
 `scripts/` exists to make the non-hand steps repeatable, not to compile
 anything.
 
-See [SPEC.md](SPEC.md) for why it is put together this way.
-
 ## Layout
 
 ```

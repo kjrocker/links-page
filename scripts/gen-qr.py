@@ -10,7 +10,7 @@ Run it with:
     mise run gen:qr
 
 The destination is a constant, so there is no reason to ship a QR library to
-every visitor — the symbol is generated here and committed (SPEC.md §4).
+every visitor — the symbol is generated here and committed.
 
 segno is the repo's only Python dependency and this is the only script that
 imports it, so it is pinned in the PEP 723 header above rather than in
@@ -32,7 +32,7 @@ from pathlib import Path
 
 import segno
 
-# Single source of truth with the canonical URL in index.html (SPEC.md §5).
+# Single source of truth with the canonical URL in index.html.
 URL = "https://links.kehvyn.dev"
 
 # Error correction M (~15%). Higher levels grow the symbol for no benefit on a
@@ -40,9 +40,9 @@ URL = "https://links.kehvyn.dev"
 ERROR_LEVEL = "m"
 
 # Verified locally: this URL at level M is a version-2 symbol — 25x25 modules
-# of data, which is the 33x33 SPEC.md §4 quotes once the 4-module quiet zone is
-# counted on each side. Asserted below so a change to URL or ERROR_LEVEL that
-# inflates the symbol is noticed here rather than in a browser.
+# of data, which is 33x33 once the 4-module quiet zone is counted on each side.
+# Asserted below so a change to URL or ERROR_LEVEL that inflates the symbol is
+# noticed here rather than in a browser.
 EXPECTED_VERSION = 2
 EXPECTED_MODULES = 25
 QUIET_ZONE = 4
@@ -77,7 +77,7 @@ def build_svg() -> str:
         dark="#000000",
         # Explicitly white, never transparent. A transparent QR over a dark
         # background inverts and stops scanning; the quiet zone must be opaque
-        # light (SPEC.md §4).
+        # light.
         light="#ffffff",
         # No XML declaration and no width/height, so the markup drops straight
         # into HTML and CSS owns the size. viewBox survives.

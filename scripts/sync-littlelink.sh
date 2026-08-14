@@ -2,7 +2,7 @@
 #
 # Copy the vendored LittleLink files from sources/littlelink into site/.
 #
-# "Vendored" means copied verbatim and never hand-edited — see SPEC.md §3.
+# "Vendored" means copied verbatim and never hand-edited — see README.md.
 # Everything else under site/ is ours and upstream never touches it.
 #
 #   sync-littlelink.sh            copy submodule -> site/
@@ -13,8 +13,9 @@
 # index.html is deliberately never carried. Upstream rewrites its markup
 # between releases (v3.11.0 alone rewrote the nav, dropped role="button", and
 # added preloads), so auto-merging it would destroy our page. --update prints
-# that diff instead, for hand-porting. privacy.html is not carried at all
-# (SPEC.md §5.3).
+# that diff instead, for hand-porting. privacy.html is not carried at all:
+# static files, no analytics, no cookies, no forms, no third-party requests, so
+# there is nothing to disclose.
 
 set -euo pipefail
 
@@ -22,7 +23,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$REPO_ROOT/sources/littlelink"
 DEST="$REPO_ROOT/site"
 
-# The vendored list from SPEC.md §3, as "<path under SRC>" entries. Files are
+# The vendored list, as "<path under SRC>" entries. Files are
 # compared with cmp; directories are mirrored whole with rsync/diff -r.
 VENDORED_FILES=(
 	css/reset.css

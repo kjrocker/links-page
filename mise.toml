@@ -1,4 +1,4 @@
-# mise configuration for kehvyn-links. See SPEC.md for what the scripts do.
+# mise configuration for kehvyn-links. See README.md for what the scripts do.
 #
 # The site itself is plain static files — no toolchain needed to serve it.
 # Everything here exists only to run the generator scripts in scripts/.

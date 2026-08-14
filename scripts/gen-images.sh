@@ -21,8 +21,7 @@
 #
 # SVG is the primary format — the on-page avatar could be SVG and the favicon
 # already is — but PNGs are unavoidable for Open Graph (no major platform
-# renders SVG previews), apple-touch-icon, and legacy favicon fallback
-# (SPEC.md §6).
+# renders SVG previews), apple-touch-icon, and legacy favicon fallback.
 #
 # Idempotent and safe to re-run. The outputs are committed, since the site has
 # no build step.
@@ -54,8 +53,8 @@ OG_HEIGHT=630
 OG_LOGO=420
 # Light field, not the brand green: the mark's own outer circle is #15564a, so
 # on a #15564a background the disc disappears and only the gold sun and mint
-# waves are left floating. SPEC.md §6 offers either; this is the one that
-# keeps the mark legible.
+# waves are left floating. A green card would look more on-brand; this keeps
+# the mark legible, which wins.
 OG_BACKGROUND="#f3f7f5"
 
 die() {
