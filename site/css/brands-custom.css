@@ -1,0 +1,22 @@
+/*
+* Brand buttons LittleLink doesn't ship.
+*
+* Owned file — sync-littlelink.sh never touches it. Styling goes through the
+* custom-property contract brands.css defines (--button-text /
+* --button-background / --button-border), never by overriding its selectors.
+* That is what keeps the vendored CSS a byte-comparison instead of a merge.
+*
+* If upstream ever ships one of these brands, drop ours and use theirs.
+*/
+
+/* Forgejo
+–––––––––––––––––––––––––––––––––––––––––––––––––– */
+/* Forgejo logo © Caesar Schinas, CC BY-SA 4.0.
+   Recolored to #fff for button use. https://forgejo.org */
+/* Red over orange: #d40000 on #ffffff measures 5.53:1 (WCAG AA), and keeps the
+   white icon every other LittleLink button uses. Orange only clears AA with
+   black text, which would need a one-off black icon variant. */
+.button-forgejo {
+	--button-text:#ffffff;
+	--button-background:#d40000;
+}

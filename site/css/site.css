@@ -1,0 +1,97 @@
+/*
+* Local styles for links.kehvyn.dev.
+*
+* Owned file, loaded last, so it always wins. Upstream styles no <dialog> at
+* all — everything here is the QR modal (SPEC.md §4).
+*/
+
+/* QR modal
+–––––––––––––––––––––––––––––––––––––––––––––––––– */
+/* No padding on the dialog itself: the padding lives on the inner wrapper, so
+   a click landing on the dialog element is unambiguously a backdrop click and
+   the `e.target === dialog` test in index.html stays accurate. */
+#qr-dialog {
+	padding:0;
+	border:none;
+	border-radius:0.75rem;
+	max-width:calc(100vw - 2rem);
+	max-height:calc(100dvh - 2rem);
+	/* Opaque in both themes. The dialog sits over a dimmed backdrop, so it must
+	   not pick up whatever is behind it. */
+	background-color:#ffffff;
+	color:#1a1a1a;
+	box-shadow:0 0.5rem 2rem rgb(0 0 0 / 35%);
+}
+
+#qr-dialog::backdrop {
+	background-color:rgb(0 0 0 / 60%);
+}
+
+.qr-dialog__body {
+	display:flex;
+	flex-direction:column;
+	align-items:center;
+	gap:1rem;
+	padding:1.5rem;
+	text-align:center;
+}
+
+.qr-dialog__title {
+	margin:0;
+	font-size:1.125rem;         	/* 18px */
+	font-weight:700;
+	line-height:1.3;
+	word-break:break-word;
+}
+
+/* The symbol carries its own white quiet zone (gen-qr.py fills the light
+   modules #ffffff rather than leaving them transparent). This background is
+   the second line of defense: light-on-dark inversion is the failure mode
+   that stops a QR scanning, so it must never inherit a dark surface. */
+.qr-dialog__code {
+	background-color:#ffffff;
+	border-radius:0.25rem;
+	line-height:0;
+}
+
+/* The inlined symbol ships viewBox-only, so CSS owns its size. */
+.qr-dialog__code svg {
+	display:block;
+	width:min(70vmin,20rem);
+	height:auto;
+}
+
+/* style.css sizes every `button` at a fixed 18.75rem, which would overflow the
+   dialog on a narrow phone, and leaves a classless button transparent with
+   black text — invisible against a dark surface. Both are set explicitly. */
+.qr-dialog__close {
+	width:100%;
+	font-size:1rem;
+	background-color:#1a1a1a;
+	color:#ffffff;
+	border:none;
+}
+
+/* Dark theme
+–––––––––––––––––––––––––––––––––––––––––––––––––– */
+/* The QR itself deliberately stays white in both themes; only its surround
+   follows the page. */
+:root.theme-dark #qr-dialog {
+	background-color:#1e1e1e;
+	color:#ffffff;
+}
+:root.theme-dark .qr-dialog__close {
+	background-color:#ffffff;
+	color:#121212;
+}
+
+@media (prefers-color-scheme:dark) {
+	:root.theme-auto #qr-dialog {
+	background-color:#1e1e1e;
+	color:#ffffff;
+}
+	:root.theme-auto .qr-dialog__close {
+	background-color:#ffffff;
+	color:#121212;
+}
+}
