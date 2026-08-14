@@ -1,6 +1,3 @@
 [submodule "sources/littlelink"]
 	path = sources/littlelink
 	url = https://github.com/sethcottle/littlelink.git
-[submodule "sources/littlelink-extended"]
-	path = sources/littlelink-extended
-	url = https://github.com/sethcottle/littlelink-extended.git
