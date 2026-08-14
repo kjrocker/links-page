@@ -1,0 +1,179 @@
+# kehvyn-links
+
+The links page behind [links.kehvyn.dev](https://links.kehvyn.dev), built on
+[LittleLink](https://littlelink.io).
+
+`site/` is the deployable root — exactly what the server serves. It is a folder
+of static files: no framework, no bundler, no build step. Everything in
+`scripts/` exists to make the non-hand steps repeatable, not to compile
+anything.
+
+See [SPEC.md](SPEC.md) for why it is put together this way.
+
+## Layout
+
+```
+site/                    deployable root, exactly as served
+├── index.html
+├── css/{reset,style,brands,brands-custom,site}.css
+├── fonts/
+└── images/
+    ├── logo.svg, avatar.png, avatar@2x.png, favicon.png,
+    │   apple-touch-icon.png, og.png, qr.svg
+    ├── icons/           vendored
+    └── icons-custom/    forgejo.svg, qr.svg
+scripts/                 sync, generators, deploy
+sources/littlelink/      submodule, upstream v3.11.0
+```
+
+## Vendored vs. owned
+
+This split is the thing to keep straight. Everything else follows from it.
+
+**Vendored** — copied verbatim from `sources/littlelink`, **never hand-edited**:
+
+```
+site/css/reset.css
+site/css/style.css
+site/css/brands.css
+site/fonts/
+site/images/icons/
+```
+
+**Owned** — ours; upstream never overwrites these:
+
+```
+site/index.html                  the page itself
+site/css/brands-custom.css       brand buttons upstream doesn't ship (Forgejo)
+site/css/site.css                QR modal and any local overrides
+site/images/logo.svg             Green Cove Digital mark
+site/images/*.png                generated rasters
+site/images/qr.svg               generated QR code
+site/images/icons-custom/        forgejo.svg, qr.svg
+```
+
+Stylesheets load `reset → style → brands → brands-custom → site`, so ours
+always wins.
+
+**Local styling goes through the custom-property contract `brands.css` defines,
+never by overriding its selectors:**
+
+```css
+.button-forgejo {
+  --button-text:#ffffff;
+  --button-background:#d40000;
+}
+```
+
+That is what keeps `sync-littlelink.sh --check` a byte-comparison instead of a
+merge. If you find yourself wanting to edit a vendored file, the change belongs
+in `brands-custom.css` or `site.css` instead.
+
+There is no `privacy.html`: static files, no analytics, no cookies, no forms,
+no third-party requests, so there is nothing to disclose.
+
+## Scripts
+
+| Script | What it does |
+|---|---|
+| `scripts/sync-littlelink.sh` | Copy vendored files from the submodule into `site/` |
+| `scripts/gen-qr.py` | Regenerate the QR code (`mise run gen:qr`) |
+| `scripts/gen-images.sh` | Rasterize `logo.svg` into every PNG the page needs |
+| `scripts/deploy.sh` | rsync `site/` to the server; dry-run by default |
+
+### sync-littlelink.sh
+
+```sh
+scripts/sync-littlelink.sh            # copy submodule -> site/
+scripts/sync-littlelink.sh --check    # exit 1 on drift, print a diff, write nothing
+scripts/sync-littlelink.sh --update   # bump the submodule, then copy
+```
+
+`--check` is the one that earns its keep: it turns "did someone hand-edit
+vendored CSS?" into a one-command answer, and `deploy.sh` calls it so a drifted
+tree cannot reach the server.
+
+`index.html` is deliberately never carried. Upstream rewrites its markup between
+releases, so auto-merging it would destroy our page; `--update` prints upstream's
+`index.html` diff for hand-porting instead.
+
+### gen-qr.py
+
+```sh
+mise run gen:qr
+```
+
+The QR destination is a constant, so the symbol is generated here and committed
+rather than shipping a QR library to every visitor. The script writes
+`site/images/qr.svg` **and** splices the same markup into `index.html` between
+the `qr:begin` / `qr:end` markers, so there is only one copy to keep current.
+
+`segno` is pinned inline in the script via PEP 723 metadata rather than in
+`mise.toml` — `uv run` reads that header and builds a cached ephemeral
+environment, so there is no venv to create or gitignore. If a second Python
+dependency ever appears, promote this to a real uv project.
+
+To change the URL, edit the `URL` constant and re-run. Then **rescan the code
+with a phone** before deploying.
+
+### gen-images.sh
+
+```sh
+scripts/gen-images.sh
+```
+
+Reads `site/images/logo.svg` and writes `avatar.png` (128), `avatar@2x.png`
+(256), `favicon.png` (32), `apple-touch-icon.png` (180), and `og.png`
+(1200×630, the logo centered on a light field — the mark's own circle is
+`#15564a`, so a green card would swallow it).
+
+Idempotent and safe to re-run. Outputs are committed, since the site has no
+build step.
+
+It probes `rsvg-convert` → `resvg` → `magick`. ImageMagick is only as good as
+its rsvg delegate here, so the script warns if that delegate is missing and
+points at `librsvg2-tools`. Whichever renderer runs, eyeball `avatar.png` at 1×
+before committing: the two round-capped wave strokes and the `opacity: 0.55`
+layer are where a bad rasterizer shows.
+
+### deploy.sh
+
+```sh
+scripts/deploy.sh          # dry run — print what would change, write nothing
+scripts/deploy.sh --go     # actually deploy
+```
+
+Dry-run by default, and `--go` still asks for confirmation, because `--delete`
+has no undo.
+
+`--delete` is required: without it retired files linger, and the live box is
+still an older build that would otherwise keep serving a stale `privacy.html`
+and a `codeberg.svg` nothing references. **Before the first real run, list
+`/var/www/link` and confirm nothing else lives there** — Caddy config or
+certificates sitting in that path would be wiped.
+
+Dotfiles are excluded. This publishes to the open web, and "whatever happens to
+be in `site/`" is not the same thing as "the site" — editor state, `.DS_Store`,
+and tool config all turn up in working directories. Nothing the page needs
+starts with a dot. If that ever changes (a `.well-known/` for ACME or
+`security.txt` is the realistic case), add a matching `--include` *before* the
+`--exclude`, since rsync takes the first matching rule.
+
+## Upgrading LittleLink
+
+1. `scripts/sync-littlelink.sh --update`
+2. Read the printed `index.html` diff; hand-port anything worth having.
+3. Diff `brands.css` for new brand classes that could replace something in
+   `brands-custom.css` — if upstream ever ships Forgejo, drop ours.
+4. Re-run `gen-images.sh` / `gen-qr.py` only if their inputs changed.
+5. Open the page in light and dark, check the QR still scans, then commit the
+   submodule bump and the synced files together.
+
+## Credits
+
+- [LittleLink](https://littlelink.io) by Seth Cottle — MIT. Credited in the
+  page footer.
+- Forgejo logo © Caesar Schinas, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
+  from [forgejo.org](https://forgejo.org). Recolored to `#fff` for button use,
+  which makes our copy a derivative — hence the attribution here and in
+  `site/css/brands-custom.css`.
