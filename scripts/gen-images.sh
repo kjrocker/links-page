@@ -1,16 +1,23 @@
 #!/usr/bin/env bash
 #
-# Rasterize the Green Cove Digital mark into every PNG the page needs.
+# Rasterize the Green Cove Digital mark and the portrait into every image the
+# page needs.
 #
 #   scripts/gen-images.sh
 #
 # Reads site/images/logo.svg and writes:
 #
-#   avatar.png            128x128    avatar 1x
-#   avatar@2x.png         256x256    avatar 2x
 #   favicon.png            32x32     legacy favicon fallback
 #   apple-touch-icon.png  180x180    iOS home screen
 #   og.png               1200x630    social card
+#
+# Reads sources/me.jpg and writes:
+#
+#   avatar.jpg            128x128    avatar 1x
+#   avatar@2x.jpg         256x256    avatar 2x
+#
+# The avatar is a photograph, so it ships as JPEG — the same crop as PNG is
+# roughly ten times the bytes, in the one image that's above the fold.
 #
 # SVG is the primary format — the on-page avatar could be SVG and the favicon
 # already is — but PNGs are unavoidable for Open Graph (no major platform
@@ -24,7 +31,21 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$REPO_ROOT/site/images/logo.svg"
+PHOTO="$REPO_ROOT/sources/me.jpg"
 OUT_DIR="$REPO_ROOT/site/images"
+
+# The avatar is masked to a circle (border-radius: 50%), so the crop is a square
+# placed to sit the face high in that circle — high enough that the chin and
+# collar, not the face, are what the bottom of the circle cuts off.
+#
+# A square this size is 90% of the photo's width, so it crops in past the edges
+# on both sides; the offsets center it horizontally and push it far enough down
+# the frame to lift the face. All three are tuned by eye for this photo — re-tune
+# them together if the photo is replaced.
+PHOTO_SIDE=2309
+PHOTO_LEFT=115
+PHOTO_TOP=695
+PHOTO_QUALITY=88
 
 # The card is 1.91:1 and the logo is square, so the logo is centered at a fixed
 # size on a solid field rather than stretched to fit.
@@ -43,6 +64,7 @@ die() {
 }
 
 [ -f "$SRC" ] || die "missing $SRC"
+[ -f "$PHOTO" ] || die "missing $PHOTO"
 
 # Renderer probe, best first. librsvg (rsvg-convert) and resvg are purpose-built
 # SVG rasterizers; ImageMagick is only equivalent when it delegates to librsvg,
@@ -70,7 +92,7 @@ if [ "$RENDERER" = "magick" ]; then
 
 			Recommended fix: install librsvg2-tools, which provides rsvg-convert.
 
-			Continuing anyway — inspect avatar.png at 1x before committing.
+			Continuing anyway — inspect favicon.png at 1x before committing.
 		EOF
 	fi
 else
@@ -99,15 +121,36 @@ render_square() {
 	esac
 }
 
-for spec in "128:avatar.png" "256:avatar@2x.png" "32:favicon.png" "180:apple-touch-icon.png"; do
+for spec in "32:favicon.png" "180:apple-touch-icon.png"; do
 	size="${spec%%:*}"
 	name="${spec#*:}"
 	render_square "$size" "$OUT_DIR/$name"
 	printf '  %-22s %sx%s\n' "$name" "$size" "$size"
 done
 
-# Social card: the logo composited dead center on a solid field.
-command -v magick >/dev/null 2>&1 || die "og.png needs ImageMagick for compositing"
+# The photo and the social card both need real compositing, not just SVG
+# rasterization.
+command -v magick >/dev/null 2>&1 || die "avatar and og.png need ImageMagick"
+
+# Avatar: one square crop, downsampled to each target, so the 1x and 2x frames
+# match exactly.
+PHOTO_WIDTH="$(magick identify -format '%w' "$PHOTO")"
+PHOTO_HEIGHT="$(magick identify -format '%h' "$PHOTO")"
+[ "$((PHOTO_LEFT + PHOTO_SIDE))" -le "$PHOTO_WIDTH" ] ||
+	die "crop runs off the right edge of $PHOTO — lower PHOTO_LEFT or PHOTO_SIDE"
+[ "$((PHOTO_TOP + PHOTO_SIDE))" -le "$PHOTO_HEIGHT" ] ||
+	die "crop runs off the bottom of $PHOTO — lower PHOTO_TOP or PHOTO_SIDE"
+
+for spec in "128:avatar.jpg" "256:avatar@2x.jpg"; do
+	size="${spec%%:*}"
+	name="${spec#*:}"
+	magick "$PHOTO" -auto-orient \
+		-crop "${PHOTO_SIDE}x${PHOTO_SIDE}+${PHOTO_LEFT}+${PHOTO_TOP}" +repage \
+		-resize "${size}x${size}" \
+		-strip -quality "$PHOTO_QUALITY" -sampling-factor 4:2:0 \
+		-interlace Plane "$OUT_DIR/$name"
+	printf '  %-22s %sx%s\n' "$name" "$size" "$size"
+done
 
 OG_TMP="$(mktemp -d)"
 trap 'rm -rf "$OG_TMP"' EXIT
@@ -118,6 +161,7 @@ magick -size "${OG_WIDTH}x${OG_HEIGHT}" "xc:$OG_BACKGROUND" \
 	-depth 8 -define png:bit-depth=8 -strip "$OUT_DIR/og.png"
 printf '  %-22s %sx%s\n' "og.png" "$OG_WIDTH" "$OG_HEIGHT"
 
-echo "gen-images: done. Eyeball avatar.png at 1x — the two round-capped wave"
+echo "gen-images: done. Eyeball favicon.png at 1x — the two round-capped wave"
 echo "gen-images: strokes and the opacity: 0.55 layer are where a bad"
-echo "gen-images: rasterizer shows."
+echo "gen-images: rasterizer shows. Check avatar.jpg against a circular mask:"
+echo "gen-images: the page clips it to a circle, so the corners are thrown away."

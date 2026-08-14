@@ -18,11 +18,12 @@ site/                    deployable root, exactly as served
 ├── css/{reset,style,brands,brands-custom,site}.css
 ├── fonts/
 └── images/
-    ├── logo.svg, avatar.png, avatar@2x.png, favicon.png,
+    ├── logo.svg, avatar.jpg, avatar@2x.jpg, favicon.png,
     │   apple-touch-icon.png, og.png, qr.svg
     ├── icons/           vendored
     └── icons-custom/    forgejo.svg, qr.svg
 scripts/                 sync, generators, deploy
+sources/me.jpg           full-size portrait, source of the avatar
 sources/littlelink/      submodule, upstream v3.11.0
 ```
 
@@ -123,19 +124,28 @@ with a phone** before deploying.
 scripts/gen-images.sh
 ```
 
-Reads `site/images/logo.svg` and writes `avatar.png` (128), `avatar@2x.png`
-(256), `favicon.png` (32), `apple-touch-icon.png` (180), and `og.png`
-(1200×630, the logo centered on a light field — the mark's own circle is
-`#15564a`, so a green card would swallow it).
+Reads `site/images/logo.svg` and writes `favicon.png` (32),
+`apple-touch-icon.png` (180), and `og.png` (1200×630, the logo centered on a
+light field — the mark's own circle is `#15564a`, so a green card would swallow
+it).
+
+Reads `sources/me.jpg` and writes `avatar.jpg` (128) and `avatar@2x.jpg` (256):
+one square crop — `PHOTO_SIDE` at `PHOTO_LEFT`,`PHOTO_TOP` — sized and placed to
+sit the face high in the circular mask, so the bottom of the circle cuts off
+collar rather than chin. Both sizes come from that one crop, so 1× and 2× frame
+identically. JPEG, not PNG — it's a photograph, and PNG costs about ten times the
+bytes in the one image above the fold. The three crop constants are tuned by eye
+for this photo; re-tune them together if the photo is replaced.
 
 Idempotent and safe to re-run. Outputs are committed, since the site has no
 build step.
 
-It probes `rsvg-convert` → `resvg` → `magick`. ImageMagick is only as good as
-its rsvg delegate here, so the script warns if that delegate is missing and
-points at `librsvg2-tools`. Whichever renderer runs, eyeball `avatar.png` at 1×
-before committing: the two round-capped wave strokes and the `opacity: 0.55`
-layer are where a bad rasterizer shows.
+For the SVG side it probes `rsvg-convert` → `resvg` → `magick`. ImageMagick is
+only as good as its rsvg delegate here, so the script warns if that delegate is
+missing and points at `librsvg2-tools`. Whichever renderer runs, eyeball
+`favicon.png` at 1× before committing: the two round-capped wave strokes and the
+`opacity: 0.55` layer are where a bad rasterizer shows. The avatar and `og.png`
+always go through ImageMagick, which is required either way.
 
 ### deploy.sh
 
