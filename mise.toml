@@ -1,0 +1,26 @@
+# mise configuration for kehvyn-links. See SPEC.md for what the scripts do.
+#
+# The site itself is plain static files — no toolchain needed to serve it.
+# Everything here exists only to run the generator scripts in scripts/.
+
+[tools]
+uv = "latest"
+python = "3.13"
+
+# Deliberately no [settings] python.uv_venv_auto and no .venv/requirements.txt.
+# There is exactly one Python dependency (segno, for the QR code), used by one
+# script, so it's declared inline in that script via PEP 723 metadata:
+#
+#   # /// script
+#   # requires-python = ">=3.13"
+#   # dependencies = ["segno>=1.6"]
+#   # ///
+#
+# `uv run` reads that header and builds a cached ephemeral environment, so the
+# version lives in the file that actually imports it and there's no venv to
+# create, activate, or gitignore. If a second Python dependency ever shows up,
+# promote this to a real uv project and turn uv_venv_auto back on.
+
+[tasks."gen:qr"]
+description = "Regenerate site/images/qr.svg from the links page URL"
+run = "uv run scripts/gen-qr.py"
