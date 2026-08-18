@@ -2,8 +2,32 @@
 * Local styles for links.kehvyn.dev.
 *
 * Owned file, loaded last, so it always wins. Upstream styles no <dialog> at
-* all — everything here is the QR modal.
+* all, and lays the button stack out with nothing but inherited text-align.
 */
+
+/* Button stack
+–––––––––––––––––––––––––––––––––––––––––––––––––– */
+/* style.css makes every .button `inline-flex`, so the only thing placing them
+   horizontally is the `text-align:center` inherited from .container. That puts
+   the collapsed whitespace between the markup's buttons into each line box, and
+   engines disagree on whether a trailing space hangs off the end of a centered
+   line — mobile Chromium does not, which shifts the nav's buttons a few pixels
+   left of the QR button, the one button that sits alone in its line box. Laying
+   the stack out as a flex column discards that whitespace: centering no longer
+   depends on inline layout. */
+.button-stack {
+	display:flex;
+	flex-direction:column;
+	align-items:center;
+}
+
+/* The QR button opens a dialog rather than navigating, so it stays outside the
+   nav landmark and can't be a flex item of the stack. Block-level box plus auto
+   inline margins centers it on its own terms, not the line box's. */
+main > button.button {
+	display:flex;
+	margin-inline:auto;
+}
 
 /* QR modal
 –––––––––––––––––––––––––––––––––––––––––––––––––– */
