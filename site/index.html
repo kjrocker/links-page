@@ -72,6 +72,14 @@
               <!-- Email -->
               <a class="button button-default" href="mailto:me@kevinrocker.com"><img class="icon" aria-hidden="true" src="images/icons/generic-email.svg" alt="Email Icon">Email me</a>
               
+              <!-- Contact card -->
+              <!-- Deliberately no `download` attribute: without it iOS Safari
+                   hands contact.vcf straight to Contacts as an "Add Contact"
+                   sheet, and with it the file is parked in Files instead.
+                   Desktop browsers can't render text/vcard either way, so they
+                   download it regardless. Same origin, so no target/rel. -->
+              <a class="button button-default" href="contact.vcf" type="text/vcard"><img class="icon" aria-hidden="true" src="images/icons-custom/contact.svg" alt="Contact Card Icon">Add to contacts</a>
+              
               <!-- WhatsApp -->
               <a class="button button-whatsapp" href="https://wa.me/qr/2XXKAQOPZCMMN1" target="_blank" rel="noopener"><img class="icon" aria-hidden="true" src="images/icons/whatsapp.svg" alt="WhatsApp Logo">WhatsApp</a>
               

@@ -17,6 +17,7 @@ scripts/sync-littlelink.sh --check    # exit 1 on drift, print a diff, write not
 scripts/sync-littlelink.sh --update   # bump the submodule, print upstream's index.html diff, then copy
 mise run gen:qr                       # regenerate site/images/qr.svg AND splice it into index.html
 scripts/gen-images.sh                 # rasterize logo.svg + sources/me.jpg into every PNG/JPG
+scripts/gen-vcard.sh                  # rebuild site/contact.vcf from avatar@2x.jpg
 scripts/deploy.sh                     # rsync site/ -> personal:/var/www/links/
 scripts/deploy.sh -n                  # dry run
 git submodule update --init           # first checkout; sources/littlelink is required by sync
@@ -35,7 +36,7 @@ This is the load-bearing invariant; most rules follow from it.
 v3.11.0), **never hand-edited**: `site/css/{reset,style,brands}.css`,
 `site/fonts/`, `site/images/icons/`.
 
-**Owned** — upstream never overwrites: `site/index.html`,
+**Owned** — upstream never overwrites: `site/index.html`, `site/contact.vcf`,
 `site/css/brands-custom.css`, `site/css/site.css`, `site/images/logo.svg`,
 `site/images/*.png`, `site/images/qr.svg`, `site/images/icons-custom/`.
 
@@ -65,6 +66,15 @@ third-party requests, so nothing to disclose). `--update` prints upstream's
   `avatar@2x.jpg` (256) derive from; re-tune all three together if the photo is
   replaced. Probes `rsvg-convert` → `resvg` → `magick` for SVG; ImageMagick is
   required regardless for the avatar and `og.png`. Idempotent.
+- **gen-vcard.sh** — writes `site/contact.vcf`, the "Add to contacts" button's
+  target. Not CardDAV: that is an authenticated sync protocol with no
+  anonymous-read convention, so a static vCard is the only thing a visitor's
+  phone can use. vCard **3.0** deliberately (Google Contacts and older Android
+  importers are unreliable on 4.0), photo **embedded** as base64 (no client
+  fetches a remote `PHOTO` URI), profile URLs as `itemN.URL` +
+  `itemN.X-ABLabel` (`X-SOCIALPROFILE` is prettier on iOS but dropped by
+  Google). Lines fold at 75 octets and end CRLF. No `REV`, so it stays
+  idempotent — don't add one. Depends on `gen-images.sh` having run.
 - **deploy.sh** — `--delete` means anything in `/var/www/links` not in `site/` is
   destroyed; use `-n` first when unsure. Dotfiles are excluded; a future
   `.well-known/` needs a matching `--include` *before* the `--exclude` (rsync

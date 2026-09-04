@@ -13,13 +13,14 @@ anything.
 ```
 site/                    deployable root, exactly as served
 ├── index.html
+├── contact.vcf          generated vCard, photo embedded
 ├── css/{reset,style,brands,brands-custom,site}.css
 ├── fonts/
 └── images/
     ├── logo.svg, avatar.jpg, avatar@2x.jpg, favicon.png,
     │   apple-touch-icon.png, og.png, qr.svg
     ├── icons/           vendored
-    └── icons-custom/    forgejo.svg, qr.svg
+    └── icons-custom/    forgejo.svg, qr.svg, contact.svg
 scripts/                 sync, generators, deploy
 sources/me.jpg           full-size portrait, source of the avatar
 sources/littlelink/      submodule, upstream v3.11.0
@@ -43,12 +44,13 @@ site/images/icons/
 
 ```
 site/index.html                  the page itself
+site/contact.vcf                 generated contact card
 site/css/brands-custom.css       brand buttons upstream doesn't ship (Forgejo)
 site/css/site.css                QR modal and any local overrides
 site/images/logo.svg             Green Cove Digital mark
 site/images/*.png                generated rasters
 site/images/qr.svg               generated QR code
-site/images/icons-custom/        forgejo.svg, qr.svg
+site/images/icons-custom/        forgejo.svg, qr.svg, contact.svg
 ```
 
 Stylesheets load `reset → style → brands → brands-custom → site`, so ours
@@ -79,6 +81,7 @@ no third-party requests, so there is nothing to disclose.
 | `scripts/sync-littlelink.sh` | Copy vendored files from the submodule into `site/` |
 | `scripts/gen-qr.py` | Regenerate the QR code (`mise run gen:qr`) |
 | `scripts/gen-images.sh` | Rasterize `logo.svg` into every PNG the page needs |
+| `scripts/gen-vcard.sh` | Rebuild `site/contact.vcf` from the avatar |
 | `scripts/deploy.sh` | rsync `site/` to the server |
 
 ### sync-littlelink.sh
@@ -144,6 +147,49 @@ missing and points at `librsvg2-tools`. Whichever renderer runs, eyeball
 `favicon.png` at 1× before committing: the two round-capped wave strokes and the
 `opacity: 0.55` layer are where a bad rasterizer shows. The avatar and `og.png`
 always go through ImageMagick, which is required either way.
+
+### gen-vcard.sh
+
+```sh
+scripts/gen-vcard.sh
+```
+
+Writes `site/contact.vcf`, the file behind the "Add to contacts" button: name,
+email, the canonical URL, the four labeled profile URLs, and the avatar embedded
+as base64. Run it after `gen-images.sh`, which produces its input.
+
+**Not CardDAV.** CardDAV (RFC 6352) is an authenticated *sync* protocol for your
+own address book — every client expects credentials, and `/.well-known/carddav`
+only redirects a client that already has them. There is no anonymous-read
+convention a visitor could use, and it would mean running a server, which is the
+one thing this site does not do. A static `.vcf` is what phones actually know
+how to open.
+
+Three details are load-bearing:
+
+- **vCard 3.0, not 4.0.** 4.0 is current, but 3.0 (RFC 2426) is what Google
+  Contacts and older Android importers take without complaint. Every field used
+  here is spelled identically in both.
+- **The photo is embedded, not linked.** Neither iOS nor Android fetches a
+  remote `PHOTO` URI on import, so a linked photo yields a card with no picture.
+  That is also why this is a script and not a hand-maintained file — 19 KB of
+  base64 is not something to edit by hand.
+- **Profile URLs use the `itemN.URL` + `itemN.X-ABLabel` grouping.**
+  `X-SOCIALPROFILE` renders more prettily on iOS but is dropped entirely by
+  Google Contacts; the labeled-URL form survives on both.
+
+Physical lines fold at 75 octets with a leading space, and every line ends CRLF
+(§2.4.2) — Outlook is the parser that cares. There is no `REV`, so re-running
+with the same inputs is byte-identical. The output is committed, since the site
+has no build step.
+
+Serving detail: Caddy resolves `Content-Type` through Go's
+`mime.TypeByExtension`, which on Linux reads `/etc/mime.types`. If the box has
+the `media-types` package it sends `text/vcard` and iOS hands the file straight
+to Contacts; if not it falls back to `application/octet-stream`, which still
+downloads but may not hand off. One `curl -sI https://links.kehvyn.dev/contact.vcf`
+after a deploy settles it; a `header /contact.vcf Content-Type text/vcard` line
+in the Caddyfile fixes it if needed.
 
 ### deploy.sh
 
